@@ -1,0 +1,39 @@
+name: Unfold and Build
+on:
+  push:
+    paths: ['**.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unfold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip into the repo
+        run: |
+          unzip -o Alive-Island.zip -x '.github/*'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git diff --cached --quiet || git commit -m "Unfold Alive-Island.zip"
+          git push
+  build:
+    needs: unfold
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.7'
+      - run: gradle assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AliveIsland-apk
+          path: app/build/outputs/apk/debug/*.apk
